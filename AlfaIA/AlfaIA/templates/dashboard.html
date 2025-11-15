@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - AlfaIA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --secondary: #50c878;
+            --accent: #ff6b6b;
+            --background: #f8f9fa;
+            --card-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            --border-radius: 12px;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .navbar-custom {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: none;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            color: var(--primary) !important;
+        }
+
+        .dashboard-container {
+            padding: 2rem 0;
+        }
+
+        .welcome-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--card-shadow);
+            backdrop-filter: blur(10px);
+        }
+
+        .welcome-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .welcome-subtitle {
+            color: #6c757d;
+            font-size: 1.1rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            box-shadow: var(--card-shadow);
+            text-align: center;
+            transition: transform 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            font-size: 1.5rem;
+            color: white;
+        }
+
+        .stat-icon.exercises { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .stat-icon.time { background: linear-gradient(135deg, #f093fb, #f5576c); }
+        .stat-icon.accuracy { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+        .stat-icon.streak { background: linear-gradient(135deg, #43e97b, #38f9d7); }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-weight: 500;
+        }
+
+        .actions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .action-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            box-shadow: var(--card-shadow);
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 2px solid transparent;
+        }
+
+        .action-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            color: inherit;
+        }
+
+        .action-card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .action-card-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            font-size: 1.2rem;
+            color: white;
+        }
+
+        .action-card.reading .action-card-icon { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .action-card.pronunciation .action-card-icon { background: linear-gradient(135deg, #f093fb, #f5576c); }
+        .action-card.games .action-card-icon { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+
+        .action-card-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .action-card-description {
+            color: #6c757d;
+            font-size: 0.9rem;
+            margin: 0;
+        }
+
+        .progress-bar-custom {
+            height: 8px;
+            border-radius: 4px;
+            background: #e9ecef;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .level-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: var(--secondary);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .notifications-section,
+        .recommendations-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 1.5rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title i {
+            margin-right: 0.5rem;
+        }
+
+        .notification-item,
+        .recommendation-item {
+            padding: 1rem;
+            border-left: 4px solid var(--primary);
+            background: #f8f9fa;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 1rem;
+        }
+
+        .notification-item:last-child,
+        .recommendation-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .db-status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            z-index: 1000;
+        }
+
+        .db-connected {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .db-disconnected {
+            background: var(--accent);
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-container {
+                padding: 1rem;
+            }
+
+            .welcome-title {
+                font-size: 2rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .actions-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-custom">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i class="fas fa-graduation-cap me-2"></i>AlfaIA
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav me-auto">
+                    <a class="nav-link active" href="{{ url_for('dashboard') }}">
+                        <i class="fas fa-home me-1"></i>Dashboard
+                    </a>
+                    <a class="nav-link" href="{{ url_for('ejercicios') }}">
+                        <i class="fas fa-dumbbell me-1"></i>Ejercicios
+                    </a>
+                    <a class="nav-link" href="{{ url_for('progreso') }}">
+                        <i class="fas fa-chart-line me-1"></i>Progreso
+                    </a>
+                    <a class="nav-link" href="{{ url_for('logros') }}">
+                        <i class="fas fa-trophy me-1"></i>Logros
+                    </a>
+                </div>
+                <div class="navbar-nav">
+                    <a class="nav-link" href="{{ url_for('configuracion') }}">
+                        <i class="fas fa-cog me-1"></i>{{ user.nombre if user else 'Usuario' }}
+                    </a>
+                    <a class="nav-link" href="{{ url_for('logout') }}">
+                        <i class="fas fa-sign-out-alt me-1"></i>Salir
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container dashboard-container">
+        <!-- Welcome Section -->
+        <div class="welcome-section">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="welcome-title">
+                        ¡Hola, {{ user.nombre if user else 'Usuario' }}! 👋
+                    </h1>
+                    <p class="welcome-subtitle">
+                        Continuemos tu aventura de aprendizaje. Cada día es una nueva oportunidad para crecer.
+                    </p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="text-center">
+                        <div class="fs-4 fw-bold text-primary">
+                            {{ stats.puntos_totales if stats else 0 }}
+                        </div>
+                        <small class="text-muted">Puntos Totales</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon exercises">
+                    <i class="fas fa-tasks"></i>
+                </div>
+                <div class="stat-value">{{ stats.ejercicios_completados if stats else 0 }}</div>
+                <div class="stat-label">Ejercicios Completados</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon time">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-value">{{ stats.tiempo_total_minutos if stats else 0 }}</div>
+                <div class="stat-label">Minutos de Práctica</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon accuracy">
+                    <i class="fas fa-bullseye"></i>
+                </div>
+                <div class="stat-value">{{ "%.1f"|format(stats.precision_promedio if stats else 0) }}%</div>
+                <div class="stat-label">Precisión Promedio</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon streak">
+                    <i class="fas fa-fire"></i>
+                </div>
+                <div class="stat-value">{{ stats.racha_dias_consecutivos if stats else 0 }}</div>
+                <div class="stat-label">Días de Racha</div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="actions-grid">
+            <!-- Reading -->
+            <a href="{{ url_for('ejercicios_lectura') }}" class="action-card reading">
+                <div class="action-card-header">
+                    <div class="action-card-icon">
+                        <i class="fas fa-book-reader"></i>
+                    </div>
+                    <div>
+                        <h3 class="action-card-title">Lectura</h3>
+                        <p class="action-card-description">
+                            Mejora tu comprensión lectora
+                        </p>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="level-badge">Nivel {{ user.nivel_lectura if user else 1 }}</span>
+                    <div class="flex-grow-1 ms-3">
+                        <div class="progress-bar-custom">
+                            <div class="progress-fill" style="width: {{ ((user.nivel_lectura if user else 1) / 5 * 100)|round }}%; background: linear-gradient(90deg, #667eea, #764ba2);"></div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Pronunciation -->
+            <a href="{{ url_for('ejercicios_pronunciacion') }}" class="action-card pronunciation">
+                <div class="action-card-header">
+                    <div class="action-card-icon">
+                        <i class="fas fa-microphone"></i>
+                    </div>
+                    <div>
+                        <h3 class="action-card-title">Pronunciación</h3>
+                        <p class="action-card-description">
+                            Perfecciona tu pronunciación
+                        </p>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="level-badge">Nivel {{ user.nivel_pronunciacion if user else 1 }}</span>
+                    <div class="flex-grow-1 ms-3">
+                        <div class="progress-bar-custom">
+                            <div class="progress-fill" style="width: {{ ((user.nivel_pronunciacion if user else 1) / 5 * 100)|round }}%; background: linear-gradient(90deg, #f093fb, #f5576c);"></div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Games -->
+            <a href="{{ url_for('ejercicios') }}" class="action-card games">
+                <div class="action-card-header">
+                    <div class="action-card-icon">
+                        <i class="fas fa-gamepad"></i>
+                    </div>
+                    <div>
+                        <h3 class="action-card-title">Ejercicios</h3>
+                        <p class="action-card-description">
+                            Aprende jugando y divirtiéndote
+                        </p>
+                    </div>
+                </div>
+                <div class="text-muted small">
+                    <i class="fas fa-puzzle-piece me-1"></i> Memoria
+                    <i class="fas fa-question-circle me-1 ms-2"></i> Trivia
+                    <i class="fas fa-spell-check me-1 ms-2"></i> Ortografía
+                </div>
+            </a>
+        </div>
+
+        <div class="row">
+            <!-- Notifications -->
+            {% if notifications and notifications|length > 0 %}
+            <div class="col-md-6">
+                <div class="notifications-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-bell"></i>
+                        Notificaciones
+                    </h3>
+                    {% for notification in notifications[:3] %}
+                    <div class="notification-item">
+                        <strong>{{ notification.titulo if notification.titulo else 'Notificación' }}</strong>
+                        <p class="mb-0">{{ notification.mensaje if notification.mensaje else notification.contenido }}</p>
+                        <small class="text-muted">{{ notification.fecha_creacion.strftime('%d/%m/%Y %H:%M') if notification.fecha_creacion else 'Reciente' }}</small>
+                    </div>
+                    {% endfor %}
+                    {% if notifications|length > 3 %}
+                    <div class="text-center mt-2">
+                        <button class="btn btn-outline-primary btn-sm" onclick="loadMoreNotifications()">
+                            Ver más notificaciones
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Recommendations -->
+            {% if recommended_exercises and recommended_exercises|length > 0 %}
+            <div class="col-md-6">
+                <div class="recommendations-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-lightbulb"></i>
+                        Recomendado para ti
+                    </h3>
+                    {% for exercise in recommended_exercises %}
+                    <div class="recommendation-item">
+                        <strong>{{ exercise.nombre }}</strong>
+                        <p class="mb-0">{{ exercise.descripcion if exercise.descripcion else 'Ejercicio recomendado' }}</p>
+                        <span class="badge bg-{{ 'success' if exercise.dificultad == 'facil' else 'warning' if exercise.dificultad == 'medio' else 'danger' }}">
+                            {{ exercise.dificultad|title }}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Recent Activity -->
+        {% if recent_activity and recent_activity|length > 0 %}
+        <div class="notifications-section">
+            <h3 class="section-title">
+                <i class="fas fa-history"></i>
+                Actividad Reciente
+            </h3>
+            {% for activity in recent_activity[:5] %}
+            <div class="notification-item">
+                <strong>{{ activity.descripcion if activity.descripcion else 'Actividad completada' }}</strong>
+                <p class="mb-0">{{ activity.detalle if activity.detalle else 'Ejercicio realizado exitosamente' }}</p>
+                <small class="text-muted">{{ activity.fecha.strftime('%d/%m/%Y %H:%M') if activity.fecha else 'Reciente' }}</small>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Database Status -->
+    <div class="db-status {{ 'db-connected' if DB_AVAILABLE else 'db-disconnected' }}">
+        <i class="fas fa-{{ 'database' if DB_AVAILABLE else 'exclamation-triangle' }} me-1"></i>
+        {{ 'Base de datos conectada' if DB_AVAILABLE else 'Modo demo' }}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Actualizar estadísticas en tiempo real
+        function updateStats() {
+            fetch('/api/user/stats')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Actualizar valores en la interfaz si es necesario
+                        console.log('Estadísticas actualizadas');
+                    }
+                })
+                .catch(error => console.log('Error updating stats:', error));
+        }
+
+        // Cargar más notificaciones
+        function loadMoreNotifications() {
+            fetch('/api/notifications?limit=10')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Implementar modal o expandir lista
+                        console.log('Notificaciones cargadas:', data.notifications);
+                    }
+                })
+                .catch(error => console.log('Error loading notifications:', error));
+        }
+
+        // Verificar nuevos logros
+        function checkAchievements() {
+            fetch('/api/user/progress')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.progress && data.progress.nuevos_logros) {
+                        showAchievementModal(data.progress.nuevos_logros);
+                    }
+                })
+                .catch(error => console.log('Error checking achievements:', error));
+        }
+
+        // Mostrar modal de logros
+        function showAchievementModal(achievements) {
+            achievements.forEach(achievement => {
+                const toast = document.createElement('div');
+                toast.className = 'toast position-fixed top-0 end-0 m-3';
+                toast.style.zIndex = '9999';
+                toast.innerHTML = `
+                    <div class="toast-header bg-warning text-dark">
+                        <i class="fas fa-trophy me-2"></i>
+                        <strong class="me-auto">¡Logro desbloqueado!</strong>
+                    </div>
+                    <div class="toast-body">
+                        ${achievement.descripcion}
+                    </div>
+                `;
+
+                document.body.appendChild(toast);
+                const bsToast = new bootstrap.Toast(toast);
+                bsToast.show();
+
+                setTimeout(() => {
+                    document.body.removeChild(toast);
+                }, 5000);
+            });
+        }
+
+        // Inicializar dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            updateStats();
+            checkAchievements();
+
+            // Actualizar cada 5 minutos
+            setInterval(updateStats, 300000);
+        });
+    </script>
+</body>
+</html>

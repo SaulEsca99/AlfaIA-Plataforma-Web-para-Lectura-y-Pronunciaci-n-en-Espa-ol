@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ejercicio de Vocabulario - AlfaIA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        .exercise-container {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            border-radius: 20px;
+            padding: 30px;
+            margin: 20px 0;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        .word-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+        .word-card:hover {
+            border-color: #a29bfe;
+            transform: translateY(-2px);
+        }
+        .word-title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-align: center;
+            color: #6c5ce7;
+            margin-bottom: 15px;
+        }
+        .definition {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 4px solid #a29bfe;
+        }
+        .synonyms-container {
+            margin: 20px 0;
+        }
+        .synonym-input {
+            background: #f8f9fa;
+            border: 2px solid #a29bfe;
+            color: #333;
+            padding: 12px 15px;
+            border-radius: 10px;
+            margin: 5px;
+            width: 100%;
+            font-size: 1.1rem;
+        }
+        .synonym-input:focus {
+            outline: none;
+            border-color: #6c5ce7;
+            box-shadow: 0 0 0 0.2rem rgba(162, 155, 254, 0.25);
+        }
+        .synonym-input.correct {
+            border-color: #00b894;
+            background: #d4edda;
+        }
+        .synonym-input.incorrect {
+            border-color: #e17055;
+            background: #f8d7da;
+        }
+        .btn-modern {
+            background: linear-gradient(45deg, #a29bfe, #6c5ce7);
+            border: none;
+            color: white;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            margin: 5px;
+        }
+        .btn-modern:hover {
+            background: linear-gradient(45deg, #6c5ce7, #5f3dc4);
+            transform: translateY(-2px);
+            color: white;
+            text-decoration: none;
+        }
+        .progress-custom {
+            height: 8px;
+            border-radius: 10px;
+            background: #e9ecef;
+        }
+        .progress-bar-custom {
+            background: linear-gradient(45deg, #a29bfe, #6c5ce7);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+        .results-container {
+            display: none;
+            text-align: center;
+            background: rgba(162, 155, 254, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            margin: 20px 0;
+            border: 2px solid #a29bfe;
+        }
+        .final-score {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #f39c12;
+            margin: 20px 0;
+        }
+        .hints-list {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+        .hint-item {
+            display: inline-block;
+            background: #a29bfe;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            margin: 3px;
+            font-size: 0.9rem;
+        }
+        .feedback {
+            margin-top: 10px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        .feedback.correct {
+            color: #00b894;
+        }
+        .feedback.incorrect {
+            color: #e17055;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-graduation-cap me-2"></i>AlfaIA
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text">Ejercicio de Vocabulario</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="exercise-container">
+                    <div class="text-center mb-4">
+                        <h2><i class="fas fa-book me-2"></i>Ejercicio de Vocabulario</h2>
+                        <p class="lead">Encuentra los sinónimos de cada palabra</p>
+                        <span class="badge bg-primary fs-6">Nivel {{ ejercicio.nivel }}</span>
+                        <span class="badge bg-success fs-6">{{ ejercicio.puntos_posibles }} puntos posibles</span>
+                    </div>
+
+                    <!-- Barra de progreso -->
+                    <div class="progress progress-custom mb-4">
+                        <div class="progress-bar progress-bar-custom" id="progressBar" style="width: 0%"></div>
+                    </div>
+
+                    <!-- Palabras de vocabulario -->
+                    <div id="wordsContainer">
+                        {% for palabra in ejercicio.palabras %}
+                        <div class="word-card" data-word-index="{{ loop.index0 }}">
+                            <div class="word-title">{{ palabra.palabra }}</div>
+
+                            <div class="definition">
+                                <i class="fas fa-info-circle me-2"></i>
+                                <strong>Definición:</strong> {{ palabra.definicion }}
+                            </div>
+
+                            <div class="hints-list">
+                                <i class="fas fa-lightbulb me-2"></i>
+                                <strong>Pistas:</strong>
+                                {% for sinonimo in palabra.sinonimos %}
+                                <span class="hint-item">{{ sinonimo[:2] }}...</span>
+                                {% endfor %}
+                            </div>
+
+                            <div class="synonyms-container">
+                                <label class="form-label">
+                                    <i class="fas fa-pencil-alt me-2"></i>
+                                    Escribe {{ palabra.sinonimos|length }} sinónimos (separados por comas):
+                                </label>
+                                <input type="text"
+                                       class="synonym-input"
+                                       data-word-index="{{ loop.index0 }}"
+                                       data-synonyms="{{ palabra.sinonimos | join(',') }}"
+                                       placeholder="Ejemplo: alegre, contento, gozoso"
+                                       onkeyup="checkSynonyms({{ loop.index0 }})"
+                                       onblur="validateSynonyms({{ loop.index0 }})">
+                                <div class="feedback" id="feedback-{{ loop.index0 }}"></div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Botón para finalizar -->
+                    <div class="text-center mt-4" id="finishButton" style="display: none;">
+                        <button class="btn-modern" onclick="finishExercise()">
+                            <i class="fas fa-check me-2"></i>Finalizar Ejercicio
+                        </button>
+                    </div>
+
+                    <!-- Resultados -->
+                    <div class="results-container" id="resultsContainer">
+                        <h3><i class="fas fa-trophy me-2"></i>¡Ejercicio Completado!</h3>
+                        <div class="final-score" id="finalScore">0</div>
+                        <p id="resultMessage">¡Buen trabajo!</p>
+
+                        <div class="row text-center mt-4">
+                            <div class="col-md-4">
+                                <h5 id="correctSynonyms">0</h5>
+                                <small>Sinónimos correctos</small>
+                            </div>
+                            <div class="col-md-4">
+                                <h5 id="totalSynonyms">{{ ejercicio.palabras|sum(attribute='sinonimos')|length }}</h5>
+                                <small>Total de sinónimos</small>
+                            </div>
+                            <div class="col-md-4">
+                                <h5 id="accuracy">0%</h5>
+                                <small>Precisión</small>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <a href="/ejercicios/vocabulario" class="btn-modern">
+                                <i class="fas fa-redo me-2"></i>Nuevo Ejercicio
+                            </a>
+                            <a href="/ejercicios" class="btn-modern">
+                                <i class="fas fa-book me-2"></i>Más Ejercicios
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Botones de navegación -->
+                    <div class="text-center mt-4" id="navigationButtons">
+                        <a href="/ejercicios" class="btn-modern">
+                            <i class="fas fa-arrow-left me-2"></i>Volver a Ejercicios
+                        </a>
+                        <a href="/dashboard" class="btn-modern">
+                            <i class="fas fa-home me-2"></i>Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Datos del ejercicio
+        const exerciseData = {
+            words: {{ ejercicio.palabras | tojsonfilter }},
+            totalPoints: {{ ejercicio.puntos_posibles }},
+            level: {{ ejercicio.nivel }}
+        };
+
+        // Variables del ejercicio
+        let answers = {};
+        let wordsCompleted = 0;
+        let totalCorrectSynonyms = 0;
+        let totalPossibleSynonyms = 0;
+        let exerciseCompleted = false;
+
+        // Calcular total de sinónimos posibles
+        exerciseData.words.forEach(word => {
+            totalPossibleSynonyms += word.sinonimos.length;
+        });
+
+        // Verificar sinónimos mientras se escribe
+        function checkSynonyms(wordIndex) {
+            if (exerciseCompleted) return;
+
+            const input = document.querySelector(`[data-word-index="${wordIndex}"]`);
+            const userAnswer = input.value.trim();
+            const correctSynonyms = input.dataset.synonyms.split(',');
+            const feedback = document.getElementById(`feedback-${wordIndex}`);
+
+            // Limpiar clases anteriores
+            input.classList.remove('correct', 'incorrect');
+            feedback.textContent = '';
+            feedback.className = 'feedback';
+
+            if (userAnswer) {
+                const userSynonyms = userAnswer.split(',').map(s => s.trim().toLowerCase());
+                const correctSynonymsLower = correctSynonyms.map(s => s.trim().toLowerCase());
+
+                let matchCount = 0;
+                userSynonyms.forEach(synonym => {
+                    if (correctSynonymsLower.includes(synonym)) {
+                        matchCount++;
+                    }
+                });
+
+                const accuracy = (matchCount / correctSynonyms.length) * 100;
+
+                if (accuracy >= 80) {
+                    input.classList.add('correct');
+                    feedback.textContent = `✓ ¡Excelente! ${matchCount}/${correctSynonyms.length} correctos`;
+                    feedback.classList.add('correct');
+
+                    if (!answers[wordIndex] || !answers[wordIndex].isCorrect) {
+                        answers[wordIndex] = {
+                            userAnswer: userAnswer,
+                            correctSynonyms: correctSynonyms,
+                            matchCount: matchCount,
+                            isCorrect: true
+                        };
+
+                        if (!answers[wordIndex].counted) {
+                            wordsCompleted++;
+                            answers[wordIndex].counted = true;
+                        }
+                    }
+                } else if (matchCount > 0) {
+                    input.classList.add('incorrect');
+                    feedback.textContent = `⚠ Bien, pero puedes encontrar más: ${matchCount}/${correctSynonyms.length}`;
+                    feedback.classList.add('incorrect');
+                } else if (userSynonyms.length > 0) {
+                    input.classList.add('incorrect');
+                    feedback.textContent = '✗ Intenta con otras palabras';
+                    feedback.classList.add('incorrect');
+                }
+            }
+
+            updateProgress();
+        }
+
+        // Validar sinónimos al perder el foco
+        function validateSynonyms(wordIndex) {
+            if (exerciseCompleted) return;
+
+            const input = document.querySelector(`[data-word-index="${wordIndex}"]`);
+            const userAnswer = input.value.trim();
+
+            if (userAnswer && !answers[wordIndex]) {
+                const correctSynonyms = input.dataset.synonyms.split(',');
+                const userSynonyms = userAnswer.split(',').map(s => s.trim().toLowerCase());
+                const correctSynonymsLower = correctSynonyms.map(s => s.trim().toLowerCase());
+
+                let matchCount = 0;
+                userSynonyms.forEach(synonym => {
+                    if (correctSynonymsLower.includes(synonym)) {
+                        matchCount++;
+                    }
+                });
+
+                answers[wordIndex] = {
+                    userAnswer: userAnswer,
+                    correctSynonyms: correctSynonyms,
+                    matchCount: matchCount,
+                    isCorrect: (matchCount / correctSynonyms.length) >= 0.8,
+                    counted: false
+                };
+
+                if (answers[wordIndex].isCorrect && !answers[wordIndex].counted) {
+                    wordsCompleted++;
+                    answers[wordIndex].counted = true;
+                }
+            }
+
+            updateProgress();
+        }
+
+        // Actualizar progreso
+        function updateProgress() {
+            const progress = (wordsCompleted / exerciseData.words.length) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+
+            if (wordsCompleted === exerciseData.words.length) {
+                document.getElementById('finishButton').style.display = 'block';
+            }
+        }
+
+        // Finalizar ejercicio
+        function finishExercise() {
+            if (exerciseCompleted) return;
+
+            exerciseCompleted = true;
+            totalCorrectSynonyms = 0;
+
+            // Evaluar todas las respuestas
+            for (let i = 0; i < exerciseData.words.length; i++) {
+                const input = document.querySelector(`[data-word-index="${i}"]`);
+                input.disabled = true;
+
+                if (answers[i]) {
+                    totalCorrectSynonyms += answers[i].matchCount || 0;
+
+                    if (answers[i].isCorrect) {
+                        input.classList.add('correct');
+                    } else {
+                        input.classList.add('incorrect');
+                        // Mostrar respuestas correctas
+                        const feedback = document.getElementById(`feedback-${i}`);
+                        feedback.textContent = `Correctos: ${answers[i].correctSynonyms.join(', ')}`;
+                        feedback.classList.add('incorrect');
+                    }
+                } else {
+                    input.classList.add('incorrect');
+                    const feedback = document.getElementById(`feedback-${i}`);
+                    feedback.textContent = `Correctos: ${exerciseData.words[i].sinonimos.join(', ')}`;
+                    feedback.classList.add('incorrect');
+                }
+            }
+
+            showResults();
+        }

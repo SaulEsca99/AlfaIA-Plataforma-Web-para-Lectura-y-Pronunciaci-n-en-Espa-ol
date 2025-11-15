@@ -1,0 +1,609 @@
+{% extends "base.html" %}
+
+{% block title %}Completar Palabra - AlfaIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .exercise-container {
+        max-width: 800px;
+        margin: 2rem auto;
+        padding: 2rem;
+    }
+
+    .word-container {
+        text-align: center;
+        background: white;
+        border-radius: 20px;
+        padding: 3rem 2rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        margin-bottom: 2rem;
+    }
+
+    .word-display {
+        font-size: 3rem;
+        font-weight: bold;
+        color: var(--primary-color);
+        margin-bottom: 2rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+    }
+
+    .missing-letter {
+        display: inline-block;
+        width: 60px;
+        height: 60px;
+        border: 3px dashed var(--primary-color);
+        border-radius: 10px;
+        margin: 0 5px;
+        background: rgba(37, 99, 235, 0.1);
+        animation: pulse 2s infinite;
+    }
+
+    .letter-options {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+        margin: 2rem 0;
+        flex-wrap: wrap;
+    }
+
+    .letter-btn {
+        width: 80px;
+        height: 80px;
+        border: none;
+        border-radius: 15px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        font-size: 2rem;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .letter-btn:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .letter-btn:disabled {
+        background: #9ca3af;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+    }
+
+    .letter-btn.correct {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        animation: bounce 0.6s ease;
+    }
+
+    .letter-btn.incorrect {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        animation: shake 0.6s ease;
+    }
+
+    .word-image {
+        max-width: 200px;
+        max-height: 200px;
+        border-radius: 15px;
+        margin-bottom: 1rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .exercise-stats {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1rem;
+    }
+
+    .stat-item {
+        text-align: center;
+        padding: 1rem;
+        background: rgba(37, 99, 235, 0.05);
+        border-radius: 10px;
+        border: 1px solid rgba(37, 99, 235, 0.1);
+    }
+
+    .stat-value {
+        font-size: 1.8rem;
+        font-weight: bold;
+        color: var(--primary-color);
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-label {
+        font-size: 0.9rem;
+        color: #6b7280;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .progress-bar-custom {
+        height: 10px;
+        border-radius: 10px;
+        background: #e5e7eb;
+        overflow: hidden;
+        margin-bottom: 1rem;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--primary-color), var(--success-color));
+        border-radius: 10px;
+        transition: width 0.5s ease;
+    }
+
+    .feedback-container {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-top: 2rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        text-align: center;
+    }
+
+    .next-exercise-btn {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        border: none;
+        color: white;
+        padding: 12px 30px;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        margin-top: 1rem;
+    }
+
+    .next-exercise-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+
+    @keyframes bounce {
+        0%, 20%, 53%, 80%, 100% { transform: translate3d(0,0,0); }
+        40%, 43% { transform: translate3d(0,-8px,0); }
+        70% { transform: translate3d(0,-4px,0); }
+        90% { transform: translate3d(0,-2px,0); }
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+        20%, 40%, 60%, 80% { transform: translateX(5px); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="exercise-container">
+    <!-- Estadísticas del ejercicio -->
+    <div class="exercise-stats">
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-value" id="currentQuestion">1</div>
+                <div class="stat-label">Pregunta</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="correctAnswers">0</div>
+                <div class="stat-label">Correctas</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="currentScore">0</div>
+                <div class="stat-label">Puntos</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="timeRemaining">60</div>
+                <div class="stat-label">Tiempo</div>
+            </div>
+        </div>
+        
+        <!-- Barra de progreso -->
+        <div class="progress-bar-custom">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+    </div>
+
+    <!-- Contenedor principal del ejercicio -->
+    <div class="word-container">
+        <!-- Imagen de la palabra (si está disponible) -->
+        <div id="wordImageContainer" style="display: none;">
+            <img id="wordImage" class="word-image" src="" alt="Imagen de la palabra">
+        </div>
+
+        <!-- Palabra con letra faltante -->
+        <div class="word-display" id="wordDisplay">
+            CARGANDO...
+        </div>
+
+        <!-- Opciones de letras -->
+        <div class="letter-options" id="letterOptions">
+            <!-- Se llenarán dinámicamente -->
+        </div>
+
+        <!-- Botones de control -->
+        <div class="mt-4">
+            <button class="btn btn-outline-primary me-2" onclick="skipQuestion()">
+                <i class="fas fa-forward"></i> Saltar
+            </button>
+            <button class="btn btn-outline-secondary" onclick="getHint()">
+                <i class="fas fa-lightbulb"></i> Pista
+            </button>
+        </div>
+    </div>
+
+    <!-- Contenedor de retroalimentación -->
+    <div class="feedback-container" id="feedbackContainer" style="display: none;">
+        <div id="feedbackMessage"></div>
+        <button class="next-exercise-btn" onclick="nextQuestion()">
+            <i class="fas fa-arrow-right me-2"></i>Siguiente Pregunta
+        </button>
+    </div>
+</div>
+
+<!-- Modal de resultados finales -->
+<div class="modal fade" id="resultsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">¡Ejercicio Completado!</h5>
+            </div>
+            <div class="modal-body text-center">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="stat-item">
+                            <div class="stat-value" id="finalCorrect">0</div>
+                            <div class="stat-label">Respuestas Correctas</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-item">
+                            <div class="stat-value" id="finalScore">0</div>
+                            <div class="stat-label">Puntos Totales</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-item">
+                            <div class="stat-value" id="finalAccuracy">0%</div>
+                            <div class="stat-label">Precisión</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <h4 id="finalMessage">¡Buen trabajo!</h4>
+                    <p id="finalRecommendation"></p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="restartExercise()">
+                    <i class="fas fa-redo me-2"></i>Reintentar
+                </button>
+                <button type="button" class="btn btn-primary" onclick="goToExercises()">
+                    <i class="fas fa-list me-2"></i>Otros Ejercicios
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+class CompletarPalabraGame {
+    constructor() {
+        this.currentExercise = null;
+        this.exerciseList = [];
+        this.currentIndex = 0;
+        this.score = 0;
+        this.correctAnswers = 0;
+        this.totalQuestions = 10;
+        this.timeLimit = 60;
+        this.timeRemaining = this.timeLimit;
+        this.timer = null;
+        this.gameActive = false;
+        this.sessionId = null;
+
+        this.initializeGame();
+    }
+
+    async initializeGame() {
+        console.log('🎮 Inicializando juego Completar Palabra');
+        await this.startNewSession();
+        await this.loadExercise();
+        this.startTimer();
+        this.gameActive = true;
+    }
+
+    async startNewSession() {
+        try {
+            const response = await fetch('/api/exercise/start', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    exercise_type: 'completar_palabra',
+                    difficulty_level: {{ current_user.nivel_lectura if current_user else 1 }}
+                })
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                this.sessionId = data.session_id;
+
+                // Verificar si hay ejercicios válidos
+                if (data.exercises && data.exercises.length > 0) {
+                    this.exerciseList = data.exercises;
+                    console.log('✅ Ejercicios cargados desde BD:', this.exerciseList.length);
+                } else {
+                    console.warn('⚠️ No hay ejercicios en BD, usando modo offline');
+                    this.generateOfflineExercises();
+                }
+            } else {
+                console.warn('⚠️ Error en API, usando modo offline');
+                this.generateOfflineExercises();
+            }
+        } catch (error) {
+            console.warn('⚠️ Modo offline activado:', error);
+            this.generateOfflineExercises();
+        }
+    }
+
+    generateOfflineExercises() {
+        // Ejercicios de ejemplo para modo offline más variados
+        this.exerciseList = [
+            { word: "CASA", missing_position: 1, options: ["A", "E", "I", "O"], answer: "A" },
+            { word: "GATO", missing_position: 1, options: ["A", "E", "I", "U"], answer: "A" },
+            { word: "PERRO", missing_position: 1, options: ["A", "E", "I", "O"], answer: "E" },
+            { word: "LUNA", missing_position: 1, options: ["A", "E", "I", "U"], answer: "U" },
+            { word: "SOL", missing_position: 1, options: ["A", "E", "I", "O"], answer: "O" },
+            { word: "AGUA", missing_position: 0, options: ["A", "E", "I", "O"], answer: "A" },
+            { word: "MAMA", missing_position: 1, options: ["A", "E", "I", "O"], answer: "A" },
+            { word: "PAPA", missing_position: 1, options: ["A", "E", "I", "O"], answer: "A" },
+            { word: "FLOR", missing_position: 2, options: ["A", "E", "I", "O"], answer: "O" },
+            { word: "AMOR", missing_position: 0, options: ["A", "E", "I", "O"], answer: "A" }
+        ];
+    }
+
+    async loadExercise() {
+        if (this.currentIndex >= this.exerciseList.length) {
+            this.endGame();
+            return;
+        }
+
+        this.currentExercise = this.exerciseList[this.currentIndex];
+        this.displayExercise();
+        this.updateProgress();
+    }
+
+    displayExercise() {
+        const wordDisplay = document.getElementById('wordDisplay');
+        const letterOptions = document.getElementById('letterOptions');
+        
+        // Mostrar palabra con letra faltante
+        const word = this.currentExercise.word;
+        const missingPos = this.currentExercise.missing_position;
+        
+        let displayWord = '';
+        for (let i = 0; i < word.length; i++) {
+            if (i === missingPos) {
+                displayWord += '<span class="missing-letter"></span>';
+            } else {
+                displayWord += word[i];
+            }
+        }
+        
+        wordDisplay.innerHTML = displayWord;
+
+        // Mostrar opciones de letras
+        letterOptions.innerHTML = '';
+        this.currentExercise.options.forEach(letter => {
+            const btn = document.createElement('button');
+            btn.className = 'letter-btn';
+            btn.textContent = letter;
+            btn.onclick = () => this.selectLetter(letter, btn);
+            letterOptions.appendChild(btn);
+        });
+
+        // Actualizar contador de pregunta
+        document.getElementById('currentQuestion').textContent = this.currentIndex + 1;
+    }
+
+    async selectLetter(selectedLetter, buttonElement) {
+        if (!this.gameActive) return;
+
+        // Deshabilitar todos los botones
+        const allButtons = document.querySelectorAll('.letter-btn');
+        allButtons.forEach(btn => btn.disabled = true);
+
+        const isCorrect = selectedLetter === this.currentExercise.answer;
+
+        if (isCorrect) {
+            buttonElement.classList.add('correct');
+            this.correctAnswers++;
+            this.score += 10;
+            
+            // Completar la palabra en pantalla
+            this.completeWord();
+            
+            this.showFeedback('¡Correcto! 🎉', 'success');
+        } else {
+            buttonElement.classList.add('incorrect');
+            this.showFeedback(`Incorrecto. La respuesta era: ${this.currentExercise.answer}`, 'error');
+        }
+
+        // Enviar respuesta al servidor
+        await this.submitAnswer(selectedLetter, isCorrect);
+
+        // Actualizar estadísticas
+        this.updateStats();
+
+        // Mostrar botón siguiente
+        setTimeout(() => {
+            document.getElementById('feedbackContainer').style.display = 'block';
+        }, 1000);
+    }
+
+    completeWord() {
+        const wordDisplay = document.getElementById('wordDisplay');
+        const word = this.currentExercise.word;
+        wordDisplay.innerHTML = word;
+        wordDisplay.style.color = '#10b981';
+    }
+
+    async submitAnswer(selectedAnswer, isCorrect) {
+        if (!this.sessionId) return;
+
+        try {
+            await fetch('/api/exercise/submit', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    session_id: this.sessionId,
+                    exercise_id: this.currentIndex,
+                    answer: selectedAnswer,
+                    is_correct: isCorrect,
+                    time_taken: this.timeLimit - this.timeRemaining
+                })
+            });
+        } catch (error) {
+            console.warn('Error enviando respuesta:', error);
+        }
+    }
+
+    showFeedback(message, type) {
+        const feedbackMessage = document.getElementById('feedbackMessage');
+        feedbackMessage.innerHTML = `
+            <div class="alert alert-${type === 'success' ? 'success' : 'danger'}">
+                <h5>${message}</h5>
+            </div>
+        `;
+    }
+
+    nextQuestion() {
+        document.getElementById('feedbackContainer').style.display = 'none';
+        this.currentIndex++;
+        
+        if (this.currentIndex >= this.totalQuestions) {
+            this.endGame();
+        } else {
+            this.loadExercise();
+        }
+    }
+
+    updateStats() {
+        document.getElementById('correctAnswers').textContent = this.correctAnswers;
+        document.getElementById('currentScore').textContent = this.score;
+    }
+
+    updateProgress() {
+        const progress = ((this.currentIndex + 1) / this.totalQuestions) * 100;
+        document.getElementById('progressFill').style.width = `${progress}%`;
+    }
+
+    startTimer() {
+        this.timer = setInterval(() => {
+            this.timeRemaining--;
+            document.getElementById('timeRemaining').textContent = this.timeRemaining;
+            
+            if (this.timeRemaining <= 0) {
+                this.endGame();
+            }
+        }, 1000);
+    }
+
+    endGame() {
+        this.gameActive = false;
+        clearInterval(this.timer);
+
+        const accuracy = (this.correctAnswers / this.totalQuestions) * 100;
+        
+        // Actualizar modal de resultados
+        document.getElementById('finalCorrect').textContent = this.correctAnswers;
+        document.getElementById('finalScore').textContent = this.score;
+        document.getElementById('finalAccuracy').textContent = `${accuracy.toFixed(1)}%`;
+
+        // Mensaje basado en rendimiento
+        let message, recommendation;
+        if (accuracy >= 90) {
+            message = '¡Excelente trabajo! 🏆';
+            recommendation = 'Tu dominio de las palabras es excepcional.';
+        } else if (accuracy >= 70) {
+            message = '¡Muy bien! 👏';
+            recommendation = 'Sigue practicando para mejorar aún más.';
+        } else if (accuracy >= 50) {
+            message = '¡Buen intento! 💪';
+            recommendation = 'Practica más ejercicios de completar palabras.';
+        } else {
+            message = 'Sigue intentando 📚';
+            recommendation = 'Te recomendamos repasar el abecedario y sonidos de las letras.';
+        }
+
+        document.getElementById('finalMessage').textContent = message;
+        document.getElementById('finalRecommendation').textContent = recommendation;
+
+        // Mostrar modal
+        const resultsModal = new bootstrap.Modal(document.getElementById('resultsModal'));
+        resultsModal.show();
+    }
+
+    skipQuestion() {
+        if (!this.gameActive) return;
+        this.showFeedback(`La respuesta era: ${this.currentExercise.answer}`, 'info');
+        setTimeout(() => {
+            document.getElementById('feedbackContainer').style.display = 'block';
+        }, 500);
+    }
+
+    getHint() {
+        if (!this.gameActive) return;
+        const hint = `La letra que falta suena como en la palabra "${this.getHintWord()}"`;
+        this.showFeedback(hint, 'info');
+    }
+
+    getHintWord() {
+        const letter = this.currentExercise.answer.toLowerCase();
+        const hints = {
+            'a': 'agua', 'e': 'elefante', 'i': 'iglesia', 
+            'o': 'oso', 'u': 'uva', 'b': 'burro', 
+            'c': 'casa', 'd': 'dado', 'f': 'flor',
+            'g': 'gato', 'h': 'hoja', 'j': 'jirafa',
+            'k': 'kiwi', 'l': 'luna', 'm': 'mamá',
+            'n': 'nube', 'ñ': 'niño', 'p': 'papá',
+            'q': 'queso', 'r': 'rosa', 's': 'sol',
+            't': 'tomate', 'v': 'vaca', 'w': 'web',
+            'x': 'xilófono', 'y': 'yo', 'z': 'zapato'
+        };
+        return hints[letter] || 'una palabra común';
+    }
+}
+
+// Funciones globales
+function restartExercise() {
+    location.reload();
+}
+
+function goToExercises() {
+    window.location.href = '/ejercicios';
+}
+
+// Inicializar juego cuando se carga la página
+document.addEventListener('DOMContentLoaded', function() {
+    window.game = new CompletarPalabraGame();
+});
+</script>
+{% endblock %}

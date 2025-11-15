@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego de Memoria - AlfaIA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            border-radius: 20px;
+            padding: 30px;
+            margin: 20px 0;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            max-width: 500px;
+            margin: 30px auto;
+        }
+        .memory-card {
+            width: 100px;
+            height: 100px;
+            background: #3498db;
+            border: none;
+            border-radius: 15px;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .memory-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        .memory-card.flipped {
+            background: #2ecc71;
+            transform: rotateY(180deg);
+        }
+        .memory-card.matched {
+            background: #f39c12;
+            animation: pulse 0.5s;
+        }
+        .memory-card.wrong {
+            background: #e74c3c;
+            animation: shake 0.5s;
+        }
+        .game-stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            text-align: center;
+        }
+        .stat-item {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 10px;
+            min-width: 120px;
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #3498db;
+        }
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        .btn-modern {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            border: none;
+            color: white;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            margin: 5px;
+        }
+        .btn-modern:hover {
+            background: linear-gradient(45deg, #2980b9, #1f618d);
+            transform: translateY(-2px);
+            color: white;
+            text-decoration: none;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .game-complete {
+            display: none;
+            text-align: center;
+            background: rgba(46, 204, 113, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            margin: 20px 0;
+            border: 2px solid #2ecc71;
+        }
+        .final-score {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #f39c12;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-graduation-cap me-2"></i>AlfaIA
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text">Juego de Memoria</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="game-container">
+                    <div class="text-center mb-4">
+                        <h2><i class="fas fa-brain me-2"></i>Juego de Memoria</h2>
+                        <p class="lead">Encuentra las parejas de palabras sinónimas</p>
+                        <span class="badge bg-primary fs-6">Nivel {{ nivel }}</span>
+                        <span class="badge bg-success fs-6">{{ puntos_maximos }} puntos máximos</span>
+                    </div>
+
+                    <!-- Estadísticas del juego -->
+                    <div class="game-stats" id="gameStats">
+                        <div class="stat-item">
+                            <div class="stat-value" id="timeLeft">{{ tiempo_limite }}</div>
+                            <div class="stat-label">Tiempo</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="attempts">0</div>
+                            <div class="stat-label">Intentos</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="pairs">0/{{ pares|length }}</div>
+                            <div class="stat-label">Pares</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="score">0</div>
+                            <div class="stat-label">Puntos</div>
+                        </div>
+                    </div>
+
+                    <!-- Grid de cartas -->
+                    <div class="memory-grid" id="memoryGrid">
+                        <!-- Las cartas se generan dinámicamente -->
+                    </div>
+
+                    <!-- Juego completado -->
+                    <div class="game-complete" id="gameComplete">
+                        <h3><i class="fas fa-trophy me-2"></i>¡Juego Completado!</h3>
+                        <div class="final-score" id="finalScore">0</div>
+                        <p id="gameMessage">¡Excelente trabajo!</p>
+                        <div class="mt-4">
+                            <a href="/juegos/memoria" class="btn-modern">
+                                <i class="fas fa-redo me-2"></i>Nuevo Juego
+                            </a>
+                            <a href="/juegos" class="btn-modern">
+                                <i class="fas fa-gamepad me-2"></i>Más Juegos
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Botones de acción -->
+                    <div class="text-center mt-4" id="gameButtons">
+                        <a href="/juegos/memoria" class="btn-modern">
+                            <i class="fas fa-refresh me-2"></i>Reiniciar
+                        </a>
+                        <a href="/juegos" class="btn-modern">
+                            <i class="fas fa-home me-2"></i>Menú Principal
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Datos del juego
+        const gameData = {
+            pairs: {{ pares | tojsonfilter }},
+            timeLimit: {{ tiempo_limite }},
+            level: {{ nivel }},
+            maxPoints: {{ puntos_maximos }}
+        };
+
+        // Variables del juego
+        let cards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let attempts = 0;
+        let timeLeft = gameData.timeLimit;
+        let timer;
+        let gameEnded = false;
+        let score = 0;
+
+        // Inicializar juego
+        function initializeGame() {
+            createCards();
+            shuffleCards();
+            renderCards();
+            startTimer();
+            updateStats();
+        }
+
+        // Crear cartas
+        function createCards() {
+            cards = [];
+            gameData.pairs.forEach((pair, index) => {
+                cards.push({
+                    id: index * 2,
+                    text: pair[0],
+                    pairId: index,
+                    isFlipped: false,
+                    isMatched: false
+                });
+                cards.push({
+                    id: index * 2 + 1,
+                    text: pair[1],
+                    pairId: index,
+                    isFlipped: false,
+                    isMatched: false
+                });
+            });
+        }
+
+        // Mezclar cartas
+        function shuffleCards() {
+            for (let i = cards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [cards[i], cards[j]] = [cards[j], cards[i]];
+            }
+        }
+
+        // Renderizar cartas
+        function renderCards() {
+            const grid = document.getElementById('memoryGrid');
+            grid.innerHTML = '';
+
+            cards.forEach(card => {
+                const cardElement = document.createElement('button');
+                cardElement.className = 'memory-card';
+                cardElement.dataset.cardId = card.id;
+                cardElement.textContent = card.isFlipped || card.isMatched ? card.text : '?';
+                cardElement.onclick = () => flipCard(card.id);
+
+                if (card.isMatched) {
+                    cardElement.classList.add('matched');
+                } else if (card.isFlipped) {
+                    cardElement.classList.add('flipped');
+                }
+
+                grid.appendChild(cardElement);
+            });
+        }
+
+        // Voltear carta
+        function flipCard(cardId) {
+            if (gameEnded || flippedCards.length >= 2) return;
+
+            const card = cards.find(c => c.id === cardId);
+            if (!card || card.isFlipped || card.isMatched) return;
+
+            card.isFlipped = true;
+            flippedCards.push(card);
+            renderCards();
+
+            if (flippedCards.length === 2) {
+                attempts++;
+                updateStats();
+
+                setTimeout(() => {
+                    checkMatch();
+                }, 1000);
+            }
+        }
+
+        // Verificar pareja
+        function checkMatch() {
+            const [card1, card2] = flippedCards;
+
+            if (card1.pairId === card2.pairId) {
+                // ¡Pareja encontrada!
+                card1.isMatched = true;
+                card2.isMatched = true;
+                matchedPairs++;
+                score += Math.floor(gameData.maxPoints / gameData.pairs.length);
+
+                // Verificar si el juego terminó
+                if (matchedPairs === gameData.pairs.length) {
+                    endGame(true);
+                }
+            } else {
+                // No es pareja
+                card1.isFlipped = false;
+                card2.isFlipped = false;
+            }
+
+            flippedCards = [];
+            renderCards();
+            updateStats();
+        }
+
+        // Actualizar estadísticas
+        function updateStats() {
+            document.getElementById('timeLeft').textContent = timeLeft;
+            document.getElementById('attempts').textContent = attempts;
+            document.getElementById('pairs').textContent = `${matchedPairs}/${gameData.pairs.length}`;
+            document.getElementById('score').textContent = score;
+        }
+
+        // Iniciar temporizador
+        function startTimer() {
+            timer = setInterval(() => {
+                timeLeft--;
+                updateStats();
+
+                if (timeLeft <= 0) {
+                    endGame(false);
+                }
+            }, 1000);
+        }
+
+        // Terminar juego
+        function endGame(won) {
+            gameEnded = true;
+            clearInterval(timer);
+
+            const gameComplete = document.getElementById('gameComplete');
+            const finalScore = document.getElementById('finalScore');
+            const gameMessage = document.getElementById('gameMessage');
+            const gameButtons = document.getElementById('gameButtons');
+
+            if (won) {
+                // Bonus por tiempo restante
+                const timeBonus = timeLeft * 2;
+                score += timeBonus;
+
+                finalScore.textContent = score;
+                gameMessage.textContent = `¡Felicidades! Completaste el juego en ${attempts} intentos.`;
+            } else {
+                finalScore.textContent = score;
+                gameMessage.textContent = 'Se acabó el tiempo. ¡Inténtalo de nuevo!';
+            }
+
+            gameComplete.style.display = 'block';
+            gameButtons.style.display = 'none';
+        }
+
+        // Inicializar cuando se carga la página
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🎮 Inicializando Juego de Memoria');
+            console.log('📊 Datos del juego:', gameData);
+            initializeGame();
+        });
+    </script>
+</body>
+</html>

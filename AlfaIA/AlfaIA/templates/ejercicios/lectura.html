@@ -1,0 +1,1137 @@
+{% extends "base.html" %}
+
+{% block title %}Ejercicios de Lectura - AlfaIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .exercise-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 2rem 0;
+        margin: -2rem -1.5rem 2rem;
+    }
+
+    .exercise-header {
+        text-align: center;
+        color: white;
+        margin-bottom: 2rem;
+    }
+
+    .exercise-title {
+        font-family: 'Poppins', sans-serif;
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    .exercise-subtitle {
+        font-size: 1.1rem;
+        opacity: 0.9;
+    }
+
+    .reading-workspace {
+        background: white;
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.1);
+        margin-bottom: 2rem;
+    }
+
+    .content-selector {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .content-card {
+        background: #f8fafc;
+        border: 2px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 1.5rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .content-card:hover {
+        border-color: var(--primary-color);
+        transform: translateY(-2px);
+        box-shadow: 0 10px 30px rgba(37, 99, 235, 0.15);
+    }
+
+    .content-card.selected {
+        border-color: var(--primary-color);
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(37, 99, 235, 0.05) 100%);
+    }
+
+    .content-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(90deg, var(--primary-color), var(--primary-dark));
+        transform: scaleX(0);
+        transition: transform 0.3s ease;
+    }
+
+    .content-card.selected::before {
+        transform: scaleX(1);
+    }
+
+    .content-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    .difficulty-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .difficulty-facil {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .difficulty-medio {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .difficulty-dificil {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .content-title {
+        font-weight: 600;
+        color: var(--dark-color);
+        margin-bottom: 0.5rem;
+    }
+
+    .content-preview {
+        color: var(--secondary-color);
+        font-size: 0.9rem;
+        line-height: 1.5;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+    }
+
+    .reading-area {
+        background: white;
+        border: 2px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        min-height: 400px;
+        position: relative;
+    }
+
+    .reading-controls {
+        display: flex;
+        justify-content: between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .font-controls {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .font-size-control {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .font-btn {
+        background: var(--light-color);
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 0.5rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .font-btn:hover {
+        background: var(--primary-color);
+        color: white;
+    }
+
+    .timer-display {
+        background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+        color: white;
+        padding: 0.75rem 1.5rem;
+        border-radius: 25px;
+        font-weight: 600;
+        font-family: 'Courier New', monospace;
+    }
+
+    .reading-text {
+        font-size: 1.1rem;
+        line-height: 1.8;
+        color: var(--dark-color);
+        text-align: justify;
+        margin-bottom: 2rem;
+    }
+
+    .reading-questions {
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-top: 2rem;
+    }
+
+    .question-item {
+        background: white;
+        border-radius: 8px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid var(--primary-color);
+    }
+
+    .question-text {
+        font-weight: 600;
+        margin-bottom: 1rem;
+        color: var(--dark-color);
+    }
+
+    .answer-options {
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    .answer-option {
+        background: white;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .answer-option:hover {
+        border-color: var(--primary-color);
+        background: rgba(37, 99, 235, 0.05);
+    }
+
+    .answer-option.selected {
+        border-color: var(--primary-color);
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(37, 99, 235, 0.05));
+    }
+
+    .answer-option.correct {
+        border-color: var(--success-color);
+        background: rgba(22, 163, 74, 0.1);
+    }
+
+    .answer-option.incorrect {
+        border-color: var(--danger-color);
+        background: rgba(220, 38, 38, 0.1);
+    }
+
+    .option-letter {
+        background: var(--secondary-color);
+        color: white;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 0.9rem;
+        flex-shrink: 0;
+    }
+
+    .answer-option.selected .option-letter {
+        background: var(--primary-color);
+    }
+
+    .answer-option.correct .option-letter {
+        background: var(--success-color);
+    }
+
+    .answer-option.incorrect .option-letter {
+        background: var(--danger-color);
+    }
+
+    .exercise-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 2rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .btn-exercise {
+        padding: 0.875rem 2rem;
+        border-radius: 12px;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+        color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-secondary {
+        background: var(--secondary-color);
+        color: white;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+        background: #475569;
+    }
+
+    .btn-success {
+        background: var(--success-color);
+        color: white;
+    }
+
+    .progress-bar {
+        background: #e2e8f0;
+        border-radius: 10px;
+        height: 8px;
+        overflow: hidden;
+        margin-bottom: 1rem;
+    }
+
+    .progress-fill {
+        background: linear-gradient(90deg, var(--primary-color), var(--primary-dark));
+        height: 100%;
+        transition: width 0.3s ease;
+        border-radius: 10px;
+    }
+
+    .stats-mini {
+        display: flex;
+        justify-content: space-around;
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .stat-item {
+        text-align: center;
+    }
+
+    .stat-value {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--primary-color);
+    }
+
+    .stat-label {
+        font-size: 0.8rem;
+        color: var(--secondary-color);
+        margin-top: 0.25rem;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem 2rem;
+        color: var(--secondary-color);
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    @media (max-width: 768px) {
+        .exercise-container {
+            margin: -2rem -1rem 2rem;
+            padding: 1.5rem 0;
+        }
+
+        .exercise-title {
+            font-size: 2rem;
+        }
+
+        .reading-workspace {
+            padding: 1.5rem;
+        }
+
+        .content-selector {
+            grid-template-columns: 1fr;
+        }
+
+        .reading-controls {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .exercise-actions {
+            flex-direction: column;
+        }
+
+        .btn-exercise {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header del Ejercicio -->
+<div class="exercise-container">
+    <div class="container">
+        <div class="exercise-header">
+            <h1 class="exercise-title">
+                <i class="fas fa-book me-3"></i>Ejercicios de Lectura
+            </h1>
+            <p class="exercise-subtitle">
+                Mejora tu comprensión lectora y velocidad de lectura
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Workspace Principal -->
+<div class="reading-workspace">
+    <!-- Estadísticas Mini -->
+    <div class="stats-mini">
+        <div class="stat-item">
+            <div class="stat-value" id="sessionScore">0</div>
+            <div class="stat-label">Puntos</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value" id="sessionProgress">0%</div>
+            <div class="stat-label">Progreso</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value" id="sessionLevel">{{ user.nivel_lectura if user else 1 }}</div>
+            <div class="stat-label">Nivel</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value" id="totalCompleted">{{ user.ejercicios_completados if user else 0 }}</div>
+            <div class="stat-label">Completados</div>
+        </div>
+    </div>
+
+    <!-- Barra de Progreso -->
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+    </div>
+
+    <!-- Selector de Contenido -->
+    <div id="contentSelector" class="content-selector">
+        {% if contenidos %}
+            {% for contenido in contenidos %}
+            <div class="content-card" data-content-id="{{ contenido.id }}" onclick="selectContent({{ contenido.id }})">
+                <div class="content-meta">
+                    <span class="difficulty-badge difficulty-{{ contenido.nivel_dificultad_texto or 'facil' }}">
+                        {% if contenido.nivel_dificultad_texto == 'facil' %}Fácil
+                        {% elif contenido.nivel_dificultad_texto == 'medio' %}Medio
+                        {% elif contenido.nivel_dificultad_texto == 'dificil' %}Difícil
+                        {% else %}Nivel {{ contenido.nivel_dificultad or 1 }}{% endif %}
+                    </span>
+                    <small class="text-muted">
+                        <i class="fas fa-clock me-1"></i>{{ contenido.tiempo_estimado_minutos or 5 }} min
+                    </small>
+                </div>
+                <h5 class="content-title">{{ contenido.titulo or 'Texto de Lectura' }}</h5>
+                <p class="content-preview">{{ contenido.contenido[:150] or 'Ejercicio de comprensión lectora...' }}{% if contenido.contenido|length > 150 %}...{% endif %}</p>
+            </div>
+            {% endfor %}
+        {% else %}
+            <!-- Contenidos de fallback si no hay BD -->
+            <div class="content-card" data-content-id="demo1" onclick="selectContent('demo1')">
+                <div class="content-meta">
+                    <span class="difficulty-badge difficulty-facil">Fácil</span>
+                    <small class="text-muted"><i class="fas fa-clock me-1"></i>3 min</small>
+                </div>
+                <h5 class="content-title">El Gato y el Ratón</h5>
+                <p class="content-preview">Una historia corta sobre la amistad entre animales que viven en el mismo jardín...</p>
+            </div>
+
+            <div class="content-card" data-content-id="demo2" onclick="selectContent('demo2')">
+                <div class="content-meta">
+                    <span class="difficulty-badge difficulty-medio">Medio</span>
+                    <small class="text-muted"><i class="fas fa-clock me-1"></i>5 min</small>
+                </div>
+                <h5 class="content-title">La Importancia del Agua</h5>
+                <p class="content-preview">Un texto informativo sobre el ciclo del agua y su importancia para la vida...</p>
+            </div>
+
+            <div class="content-card" data-content-id="demo3" onclick="selectContent('demo3')">
+                <div class="content-meta">
+                    <span class="difficulty-badge difficulty-dificil">Difícil</span>
+                    <small class="text-muted"><i class="fas fa-clock me-1"></i>8 min</small>
+                </div>
+                <h5 class="content-title">El Sistema Solar</h5>
+                <p class="content-preview">Exploración detallada de los planetas que conforman nuestro sistema solar...</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Área de Lectura -->
+    <div id="readingArea" class="reading-area" style="display: none;">
+        <!-- Controles de Lectura -->
+        <div class="reading-controls">
+            <div class="font-controls">
+                <div class="font-size-control">
+                    <span class="me-2">Tamaño:</span>
+                    <button class="font-btn" onclick="changeFontSize(-1)" title="Disminuir tamaño">
+                        <i class="fas fa-minus"></i>
+                    </button>
+                    <span class="mx-2" id="fontSizeDisplay">1.1rem</span>
+                    <button class="font-btn" onclick="changeFontSize(1)" title="Aumentar tamaño">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="timer-display">
+                <i class="fas fa-stopwatch me-2"></i>
+                <span id="timerDisplay">00:00</span>
+            </div>
+        </div>
+
+        <!-- Texto de Lectura -->
+        <div class="reading-text" id="readingText">
+            <!-- El texto se cargará dinámicamente -->
+        </div>
+
+        <!-- Preguntas de Comprensión -->
+        <div class="reading-questions" id="readingQuestions" style="display: none;">
+            <h4 class="mb-3">
+                <i class="fas fa-question-circle me-2"></i>Preguntas de Comprensión
+            </h4>
+            <div id="questionsContainer">
+                <!-- Las preguntas se cargarán dinámicamente -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Acciones del Ejercicio -->
+    <div class="exercise-actions">
+        <button id="backBtn" class="btn-exercise btn-secondary" onclick="goBack()" style="display: none;">
+            <i class="fas fa-arrow-left"></i>Volver
+        </button>
+        
+        <div class="d-flex gap-2">
+            <button id="startReadingBtn" class="btn-exercise btn-primary" onclick="startReading()" disabled>
+                <i class="fas fa-play"></i>Comenzar Lectura
+            </button>
+            
+            <button id="finishReadingBtn" class="btn-exercise btn-success" onclick="finishReading()" style="display: none;">
+                <i class="fas fa-check"></i>Terminar Lectura
+            </button>
+            
+            <button id="submitAnswersBtn" class="btn-exercise btn-primary" onclick="submitAnswers()" style="display: none;">
+                <i class="fas fa-paper-plane"></i>Enviar Respuestas
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Estado Vacío -->
+<div id="emptyState" class="empty-state" style="display: none;">
+    <i class="fas fa-book-open"></i>
+    <h3>Sin contenido disponible</h3>
+    <p>No hay textos de lectura disponibles para tu nivel actual.</p>
+    <button class="btn-exercise btn-primary" onclick="location.reload()">
+        <i class="fas fa-refresh"></i>Actualizar
+    </button>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Variables globales
+    let currentSessionId = null;
+    let currentContentId = null;
+    let selectedContent = null;
+    let startTime = null;
+    let timer = null;
+    let currentFontSize = 1.1;
+    let currentAnswers = {};
+    let currentQuestions = [];
+
+    // Datos de contenido demo
+    const demoContent = {
+        'demo1': {
+            id: 'demo1',
+            titulo: 'El Gato y el Ratón',
+            contenido: `Había una vez un gato llamado Félix que vivía en una casa grande con jardín. Félix era muy diferente a otros gatos porque no le gustaba cazar ratones. En lugar de eso, le encantaba jugar y hacer nuevos amigos.
+
+Un día, mientras exploraba el jardín, Félix encontró a un pequeño ratón llamado Pip que estaba perdido y muy asustado. En lugar de asustarlo más, Félix decidió ayudarlo.
+
+"No tengas miedo", le dijo Félix con una voz suave. "Soy diferente a otros gatos. ¿Necesitas ayuda?"
+
+Pip, sorprendido por la amabilidad del gato, le contó que había salido de su madriguera para buscar comida y ya no podía encontrar el camino de regreso.
+
+Félix y Pip se hicieron grandes amigos. Desde ese día, jugaban juntos en el jardín todos los días y demostraron que la amistad puede existir entre los seres más diferentes.`,
+            questions: [
+                {
+                    id: 1,
+                    text: "¿Cómo se llamaba el gato protagonista?",
+                    options: ["Félix", "Pip", "Max", "Luna"],
+                    correct: 0
+                },
+                {
+                    id: 2,
+                    text: "¿Qué tenía de especial Félix?",
+                    options: ["Era muy grande", "No le gustaba cazar ratones", "Vivía en el jardín", "Era de color negro"],
+                    correct: 1
+                },
+                {
+                    id: 3,
+                    text: "¿Por qué estaba perdido Pip?",
+                    options: ["Se escapó de casa", "Salió a buscar comida", "Estaba jugando", "Lo perseguía un gato"],
+                    correct: 1
+                }
+            ]
+        },
+        'demo2': {
+            id: 'demo2',
+            titulo: 'La Importancia del Agua',
+            contenido: `El agua es uno de los elementos más importantes para la vida en nuestro planeta. Sin ella, ningún ser vivo podría existir. El agua cubre aproximadamente el 70% de la superficie terrestre y también constituye gran parte de nuestro cuerpo.
+
+El ciclo del agua es un proceso natural fascinante. Comienza cuando el sol calienta el agua de los océanos, ríos y lagos, haciendo que se evapore y suba hacia la atmósfera. Allí, el vapor de agua se condensa formando nubes.
+
+Cuando las nubes se vuelven muy pesadas, la lluvia cae de vuelta a la Tierra. Esta agua puede seguir diferentes caminos: algunos van directo a los océanos, otros se filtran en el suelo formando aguas subterráneas, y algunos llegan a ríos y lagos.
+
+Es importante cuidar este recurso tan valioso. Podemos hacerlo evitando contaminar los ríos y océanos, no desperdiciando agua en casa, y aprendiendo sobre la importancia de mantener limpios nuestros recursos hídricos.`,
+            questions: [
+                {
+                    id: 1,
+                    text: "¿Qué porcentaje de la superficie terrestre cubre el agua?",
+                    options: ["50%", "60%", "70%", "80%"],
+                    correct: 2
+                },
+                {
+                    id: 2,
+                    text: "¿Qué inicia el ciclo del agua?",
+                    options: ["La lluvia", "El viento", "El sol calentando el agua", "Las nubes"],
+                    correct: 2
+                },
+                {
+                    id: 3,
+                    text: "Según el texto, ¿cómo podemos cuidar el agua?",
+                    options: ["Solo bebiéndola", "Evitando contaminar y no desperdiciando", "Usando más agua", "Ignorando el problema"],
+                    correct: 1
+                }
+            ]
+        },
+        'demo3': {
+            id: 'demo3',
+            titulo: 'El Sistema Solar',
+            contenido: `Nuestro sistema solar es un lugar extraordinario compuesto por el Sol y todos los cuerpos celestes que orbitan a su alrededor. El Sol, una estrella de tamaño medio, se encuentra en el centro y proporciona la energía necesaria para mantener la vida en la Tierra.
+
+Los ocho planetas del sistema solar se dividen en dos grupos principales: los planetas terrestres o rocosos (Mercurio, Venus, Tierra y Marte) y los gigantes gaseosos (Júpiter, Saturno, Urano y Neptuno).
+
+Mercurio es el planeta más cercano al Sol y también el más pequeño. Venus, conocido como el "planeta gemelo" de la Tierra, tiene una atmósfera muy densa y es el planeta más caliente. La Tierra es el único planeta conocido que alberga vida, gracias a su atmósfera protectora y la presencia de agua líquida.
+
+Marte, el "planeta rojo", ha sido objeto de numerosas misiones espaciales debido a la posibilidad de que alguna vez haya tenido agua. Los gigantes gaseosos, especialmente Júpiter y Saturno, tienen sistemas de lunas muy complejos y anillos espectaculares.
+
+El estudio del sistema solar nos ayuda a comprender mejor nuestro lugar en el universo y las condiciones que hacen posible la vida.`,
+            questions: [
+                {
+                    id: 1,
+                    text: "¿Cuántos planetas hay en nuestro sistema solar?",
+                    options: ["Siete", "Ocho", "Nueve", "Diez"],
+                    correct: 1
+                },
+                {
+                    id: 2,
+                    text: "¿Cuál es el planeta más caliente del sistema solar?",
+                    options: ["Mercurio", "Venus", "Tierra", "Marte"],
+                    correct: 1
+                },
+                {
+                    id: 3,
+                    text: "¿Por qué se llama a Marte el 'planeta rojo'?",
+                    options: ["Por su temperatura", "Por su color característico", "Por sus lunas", "Por su tamaño"],
+                    correct: 1
+                }
+            ]
+        }
+    };
+
+    // Inicialización
+    document.addEventListener('DOMContentLoaded', function() {
+        initializeExercise();
+        
+        // Verificar si hay contenido disponible
+        const contentCards = document.querySelectorAll('.content-card');
+        if (contentCards.length === 0) {
+            showEmptyState();
+        }
+    });
+
+    function initializeExercise() {
+        // Inicializar session ID si viene por parámetro
+        const urlParams = new URLSearchParams(window.location.search);
+        currentSessionId = urlParams.get('session_id');
+        
+        if (!currentSessionId) {
+            // Crear nueva sesión de ejercicio
+            startExerciseSession();
+        }
+        
+        updateUI();
+    }
+
+    function startExerciseSession() {
+        fetch('/api/exercise/start', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                exercise_type: 'lectura',
+                config: {
+                    nivel: {{ user.nivel_lectura if user else 1 }}
+                }
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                currentSessionId = data.session_id;
+                console.log('Sesión de ejercicio iniciada:', currentSessionId);
+            }
+        })
+        .catch(error => {
+            console.error('Error iniciando sesión:', error);
+        });
+    }
+
+    function selectContent(contentId) {
+        // Remover selección anterior
+        document.querySelectorAll('.content-card').forEach(card => {
+            card.classList.remove('selected');
+        });
+        
+        // Seleccionar nuevo contenido
+        const card = document.querySelector(`[data-content-id="${contentId}"]`);
+        if (card) {
+            card.classList.add('selected');
+            currentContentId = contentId;
+            
+            // Habilitar botón de inicio
+            document.getElementById('startReadingBtn').disabled = false;
+            
+            // Cargar contenido
+            loadContent(contentId);
+        }
+    }
+
+    function loadContent(contentId) {
+        // En modo demo, usar contenido local
+        if (demoContent[contentId]) {
+            selectedContent = demoContent[contentId];
+            document.getElementById('readingText').innerHTML = formatText(selectedContent.contenido);
+            currentQuestions = selectedContent.questions;
+            return;
+        }
+        
+        // Si hay base de datos, cargar contenido real
+        {% if db_available %}
+        // TODO: Implementar carga desde BD cuando esté disponible
+        fetch(`/api/content/${contentId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                selectedContent = data.content;
+                document.getElementById('readingText').innerHTML = formatText(selectedContent.contenido);
+                currentQuestions = data.questions || [];
+            }
+        })
+        .catch(error => {
+            console.error('Error cargando contenido:', error);
+        });
+        {% endif %}
+    }
+
+    function formatText(text) {
+        return text.split('\n').map(paragraph => {
+            if (paragraph.trim()) {
+                return `<p>${paragraph.trim()}</p>`;
+            }
+            return '';
+        }).join('');
+    }
+
+    function startReading() {
+        if (!selectedContent) return;
+        
+        // Ocultar selector de contenido
+        document.getElementById('contentSelector').style.display = 'none';
+        
+        // Mostrar área de lectura
+        document.getElementById('readingArea').style.display = 'block';
+        
+        // Mostrar botones apropiados
+        document.getElementById('startReadingBtn').style.display = 'none';
+        document.getElementById('finishReadingBtn').style.display = 'inline-flex';
+        document.getElementById('backBtn').style.display = 'inline-flex';
+        
+        // Iniciar timer
+        startTimer();
+        
+        // Actualizar progreso
+        updateProgress(25);
+    }
+
+    function finishReading() {
+        // Parar timer
+        stopTimer();
+        
+        // Mostrar preguntas
+        showQuestions();
+        
+        // Actualizar UI
+        document.getElementById('finishReadingBtn').style.display = 'none';
+        document.getElementById('submitAnswersBtn').style.display = 'inline-flex';
+        
+        // Actualizar progreso
+        updateProgress(50);
+    }
+
+    function showQuestions() {
+        const questionsContainer = document.getElementById('questionsContainer');
+        const questionsDiv = document.getElementById('readingQuestions');
+        
+        questionsContainer.innerHTML = '';
+        
+        currentQuestions.forEach((question, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'question-item';
+            questionDiv.innerHTML = `
+                <div class="question-text">
+                    ${index + 1}. ${question.text}
+                </div>
+                <div class="answer-options">
+                    ${question.options.map((option, optIndex) => `
+                        <div class="answer-option" data-question="${question.id}" data-answer="${optIndex}" onclick="selectAnswer(${question.id}, ${optIndex})">
+                            <div class="option-letter">${String.fromCharCode(65 + optIndex)}</div>
+                            <span>${option}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            questionsContainer.appendChild(questionDiv);
+        });
+        
+        questionsDiv.style.display = 'block';
+        questionsDiv.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function selectAnswer(questionId, answerIndex) {
+        // Limpiar selecciones anteriores para esta pregunta
+        document.querySelectorAll(`[data-question="${questionId}"]`).forEach(option => {
+            option.classList.remove('selected');
+        });
+        
+        // Seleccionar nueva respuesta
+        const selectedOption = document.querySelector(`[data-question="${questionId}"][data-answer="${answerIndex}"]`);
+        selectedOption.classList.add('selected');
+        
+        // Guardar respuesta
+        currentAnswers[questionId] = answerIndex;
+        
+        // Verificar si todas las preguntas están respondidas
+        const allAnswered = currentQuestions.every(q => currentAnswers[q.id] !== undefined);
+        document.getElementById('submitAnswersBtn').disabled = !allAnswered;
+    }
+
+    function submitAnswers() {
+        if (!currentSessionId) return;
+        
+        // Calcular puntuación
+        let correctAnswers = 0;
+        currentQuestions.forEach(question => {
+            if (currentAnswers[question.id] === question.correct) {
+                correctAnswers++;
+            }
+        });
+        
+        const score = Math.round((correctAnswers / currentQuestions.length) * 100);
+        const timeSpent = Math.floor((Date.now() - startTime) / 1000);
+        
+        // Mostrar resultados visualmente
+        showResults(correctAnswers, currentQuestions.length, score);
+        
+        // Enviar a la API
+        const resultData = {
+            session_id: currentSessionId,
+            exercise_type: 'lectura',
+            answers: currentAnswers,
+            time_spent: timeSpent,
+            completed: true,
+            score: score,
+            content_id: currentContentId
+        };
+        
+        fetch('/api/exercise/submit', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(resultData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                console.log('Resultado guardado exitosamente');
+                if (data.achievements && data.achievements.length > 0) {
+                    showAchievements(data.achievements);
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Error enviando resultado:', error);
+        });
+        
+        // Actualizar progreso final
+        updateProgress(100);
+        
+        // Actualizar estadísticas en pantalla
+        document.getElementById('sessionScore').textContent = score;
+        document.getElementById('totalCompleted').textContent = parseInt(document.getElementById('totalCompleted').textContent) + 1;
+    }
+
+    function showResults(correct, total, score) {
+        // Marcar respuestas correctas e incorrectas
+        currentQuestions.forEach(question => {
+            const userAnswer = currentAnswers[question.id];
+            const correctAnswer = question.correct;
+            
+            // Marcar la respuesta correcta
+            const correctOption = document.querySelector(`[data-question="${question.id}"][data-answer="${correctAnswer}"]`);
+            correctOption.classList.add('correct');
+            
+            // Si la respuesta del usuario es incorrecta, marcarla
+            if (userAnswer !== correctAnswer) {
+                const userOption = document.querySelector(`[data-question="${question.id}"][data-answer="${userAnswer}"]`);
+                if (userOption) {
+                    userOption.classList.add('incorrect');
+                }
+            }
+        });
+        
+        // Mostrar resumen de resultados
+        const resultSummary = document.createElement('div');
+        resultSummary.className = 'alert alert-info mt-3';
+        resultSummary.innerHTML = `
+            <h5><i class="fas fa-chart-bar me-2"></i>Resultados del Ejercicio</h5>
+            <p><strong>Respuestas correctas:</strong> ${correct} de ${total}</p>
+            <p><strong>Puntuación:</strong> ${score}%</p>
+            <p><strong>Tiempo empleado:</strong> ${formatTime(Math.floor((Date.now() - startTime) / 1000))}</p>
+            <div class="mt-3">
+                <button class="btn btn-primary me-2" onclick="resetExercise()">
+                    <i class="fas fa-redo me-2"></i>Nuevo Ejercicio
+                </button>
+                <button class="btn btn-secondary" onclick="goBack()">
+                    <i class="fas fa-arrow-left me-2"></i>Volver al Menú
+                </button>
+            </div>
+        `;
+        
+        document.getElementById('readingQuestions').appendChild(resultSummary);
+        document.getElementById('submitAnswersBtn').style.display = 'none';
+    }
+
+    function showAchievements(achievements) {
+        achievements.forEach(achievement => {
+            const achievementAlert = document.createElement('div');
+            achievementAlert.className = 'alert alert-success';
+            achievementAlert.innerHTML = `
+                <h6><i class="fas fa-trophy me-2"></i>¡Logro Desbloqueado!</h6>
+                <p><strong>${achievement.nombre}</strong>: ${achievement.descripcion}</p>
+            `;
+            document.body.appendChild(achievementAlert);
+            
+            // Auto-remover después de 5 segundos
+            setTimeout(() => {
+                achievementAlert.remove();
+            }, 5000);
+        });
+    }
+
+    function goBack() {
+        // Resetear ejercicio
+        resetExercise();
+    }
+
+    function resetExercise() {
+        // Parar timer si está corriendo
+        stopTimer();
+        
+        // Resetear variables
+        currentContentId = null;
+        selectedContent = null;
+        currentAnswers = {};
+        startTime = null;
+        
+        // Resetear UI
+        document.getElementById('contentSelector').style.display = 'grid';
+        document.getElementById('readingArea').style.display = 'none';
+        document.getElementById('readingQuestions').style.display = 'none';
+        
+        // Resetear botones
+        document.getElementById('startReadingBtn').style.display = 'inline-flex';
+        document.getElementById('startReadingBtn').disabled = true;
+        document.getElementById('finishReadingBtn').style.display = 'none';
+        document.getElementById('submitAnswersBtn').style.display = 'none';
+        document.getElementById('backBtn').style.display = 'none';
+        
+        // Limpiar selecciones
+        document.querySelectorAll('.content-card').forEach(card => {
+            card.classList.remove('selected');
+        });
+        
+        // Resetear progreso
+        updateProgress(0);
+        
+        // Limpiar contenido de preguntas
+        document.getElementById('questionsContainer').innerHTML = '';
+        
+        // Scroll al inicio
+        window.scrollTo(0, 0);
+    }
+
+    function startTimer() {
+        startTime = Date.now();
+        timer = setInterval(updateTimer, 1000);
+    }
+
+    function stopTimer() {
+        if (timer) {
+            clearInterval(timer);
+            timer = null;
+        }
+    }
+
+    function updateTimer() {
+        if (!startTime) return;
+        
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        document.getElementById('timerDisplay').textContent = formatTime(elapsed);
+    }
+
+    function formatTime(seconds) {
+        const minutes = Math.floor(seconds / 60);
+        const remainingSeconds = seconds % 60;
+        return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+    }
+
+    function changeFontSize(delta) {
+        currentFontSize += delta * 0.1;
+        currentFontSize = Math.max(0.8, Math.min(1.8, currentFontSize));
+        
+        const readingText = document.getElementById('readingText');
+        readingText.style.fontSize = currentFontSize + 'rem';
+        
+        document.getElementById('fontSizeDisplay').textContent = currentFontSize.toFixed(1) + 'rem';
+    }
+
+    function updateProgress(percentage) {
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('sessionProgress');
+        
+        progressBar.style.width = percentage + '%';
+        progressText.textContent = percentage + '%';
+    }
+
+    function updateUI() {
+        // Actualizar estadísticas si están disponibles
+        {% if user %}
+        document.getElementById('sessionLevel').textContent = {{ user.nivel_lectura or 1 }};
+        document.getElementById('totalCompleted').textContent = {{ user.ejercicios_completados or 0 }};
+        {% endif %}
+    }
+
+    function showEmptyState() {
+        document.getElementById('contentSelector').style.display = 'none';
+        document.getElementById('emptyState').style.display = 'block';
+    }
+
+    // Función para manejar errores de red
+    function handleNetworkError(error) {
+        console.error('Error de red:', error);
+        const errorAlert = document.createElement('div');
+        errorAlert.className = 'alert alert-warning';
+        errorAlert.innerHTML = `
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <strong>Error de conexión:</strong> No se pudo guardar el progreso. 
+            Verifica tu conexión a internet.
+        `;
+        document.querySelector('.reading-workspace').insertBefore(errorAlert, document.querySelector('.stats-mini'));
+        
+        // Auto-remover después de 5 segundos
+        setTimeout(() => {
+            errorAlert.remove();
+        }, 5000);
+    }
+
+    // Guardar progreso automáticamente cada 30 segundos
+    setInterval(() => {
+        if (currentSessionId && startTime) {
+            const timeSpent = Math.floor((Date.now() - startTime) / 1000);
+            fetch('/api/exercise/update_progress', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    session_id: currentSessionId,
+                    time_spent: timeSpent,
+                    status: 'in_progress'
+                })
+            })
+            .catch(error => {
+                console.log('Error guardando progreso automático:', error);
+            });
+        }
+    }, 30000);
+
+    // Manejar salida de la página
+    window.addEventListener('beforeunload', function(e) {
+        if (currentSessionId && startTime) {
+            // Guardar progreso antes de salir
+            const timeSpent = Math.floor((Date.now() - startTime) / 1000);
+            navigator.sendBeacon('/api/exercise/update_progress', JSON.stringify({
+                session_id: currentSessionId,
+                time_spent: timeSpent,
+                status: 'paused'
+            }));
+        }
+    });
+</script>
+{% endblock %}
